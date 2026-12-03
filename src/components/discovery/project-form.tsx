@@ -13,7 +13,10 @@ export function ProjectForm({
   engagements,
   members,
   initial,
+  defaultClientId,
 }: {
+  /** Pre-selects the company on a new walk. */
+  defaultClientId?: string;
   clients: Option[];
   engagements: Option[];
   members: Option[];
@@ -32,7 +35,7 @@ export function ProjectForm({
   const [pending, start] = useTransition();
   const [form, setForm] = useState({
     name: initial?.name ?? "",
-    clientId: initial?.clientId ?? "",
+    clientId: initial?.clientId ?? defaultClientId ?? "",
     engagementId: initial?.engagementId ?? "",
     siteAddress: initial?.siteAddress ?? "",
     scheduledDate: initial?.scheduledDate ?? "",

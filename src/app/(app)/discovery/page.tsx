@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { inArray } from "drizzle-orm";
-import { Camera, ClipboardList, LayoutGrid, MapPin, Plus } from "lucide-react";
+import { and, asc, eq, isNull } from "drizzle-orm";
+import { Building2, Camera, ChevronRight, ClipboardList, LayoutGrid, Plus } from "lucide-react";
 import { db } from "@/db";
 import { clients } from "@/db/schema";
 import { canCtx, requireRole } from "@/lib/auth-helpers";
@@ -15,17 +15,34 @@ export default async function DiscoveryListPage() {
   const canEdit = canCtx("update", "project", ctx);
   const rows = await listProjectsWithProgress(ctx.organization.id);
 
-  const clientIds = [...new Set(rows.map((r) => r.project.clientId).filter((x): x is string => !!x))];
-  const clientNames = new Map(
-    clientIds.length
-      ? (await db.select({ id: clients.id, name: clients.name }).from(clients).where(inArray(clients.id, clientIds))).map(
-          (c) => [c.id, c.name],
-        )
-      : [],
-  );
+  const companies = await db
+    .select({ id: clients.id, name: clients.name })
+    .from(clients)
+    .where(and(eq(clients.organizationId, ctx.organization.id), eq(clients.status, "active"), isNull(clients.archivedAt)))
+    .orderBy(asc(clients.name));
+  const companyName = new Map(companies.map((c) => [c.id, c.name]));
 
-  const active = rows.filter((r) => ["planning", "in_progress", "review"].includes(r.project.status));
-  const closed = rows.filter((r) => !["planning", "in_progress", "review"].includes(r.project.status));
+  // One group per company, A–Z; walks without a linked company fall back to
+  // the cover-page company name, then to "No company".
+  const isOpen = (s: string) => ["planning", "in_progress", "review"].includes(s);
+  const groups = new Map<string, { key: string; name: string; companyId: string | null; walks: typeof rows }>();
+  for (const c of companies) groups.set(c.id, { key: c.id, name: c.name, companyId: c.id, walks: [] });
+  for (const r of rows) {
+    const id = r.project.clientId && companyName.has(r.project.clientId) ? r.project.clientId : null;
+    const name = id ? companyName.get(id)! : r.subtitle ? r.title : "No company";
+    const key = id ?? `name:${name.toLowerCase()}`;
+    if (!groups.has(key)) groups.set(key, { key, name, companyId: null, walks: [] });
+    groups.get(key)!.walks.push(r);
+  }
+  const siteOf = (r: (typeof rows)[number]) => r.subtitle || r.title;
+  const grouped = [...groups.values()]
+    .map((g) => ({
+      ...g,
+      walks: [...g.walks].sort(
+        (a, b) => Number(isOpen(b.project.status)) - Number(isOpen(a.project.status)) || siteOf(a).localeCompare(siteOf(b), undefined, { numeric: true }),
+      ),
+    }))
+    .sort((a, b) => (a.name === "No company" ? 1 : b.name === "No company" ? -1 : a.name.localeCompare(b.name)));
 
   const Card = ({ r }: { r: (typeof rows)[number] }) => (
     <Link
@@ -34,14 +51,8 @@ export default async function DiscoveryListPage() {
     >
       <ProgressRing pct={r.progress.pct} />
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="truncate text-[15px] font-semibold">{r.title}</p>
-          {r.subtitle && <p className="-mt-0.5 truncate text-sm font-medium text-primary">{r.subtitle}</p>}
-        </div>
-        <p className="truncate text-[13px] text-muted-foreground">
-          {[r.project.clientId ? clientNames.get(r.project.clientId) : null, r.project.siteAddress].filter(Boolean).join(" · ") ||
-            "No client linked"}
-        </p>
+        <p className="truncate text-[15px] font-semibold">{siteOf(r)}</p>
+        {r.project.siteAddress && <p className="truncate text-[13px] text-muted-foreground">{r.project.siteAddress}</p>}
         <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <DiscoveryStatusPill status={r.project.status} />
           <span className="flex items-center gap-1">
@@ -95,24 +106,35 @@ export default async function DiscoveryListPage() {
         </div>
       )}
 
-      {active.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            <MapPin className="size-3.5" /> Active
-          </h2>
-          {active.map((r) => (
-            <Card key={r.project.id} r={r} />
-          ))}
-        </section>
-      )}
-      {closed.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Completed</h2>
-          {closed.map((r) => (
-            <Card key={r.project.id} r={r} />
-          ))}
-        </section>
-      )}
+      {rows.length > 0 &&
+        grouped.map((g) => {
+          const open = g.walks.filter((r) => isOpen(r.project.status)).length;
+          return (
+            <details key={g.key} open className="group space-y-2">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+                <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90" />
+                <Building2 className="size-4 shrink-0 text-muted-foreground" />
+                <h2 className="flex-1 truncate text-[15px] font-semibold">{g.name}</h2>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {g.walks.length ? `${g.walks.length} walk${g.walks.length === 1 ? "" : "s"}${open && open < g.walks.length ? ` · ${open} active` : ""}` : "No walks yet"}
+                </span>
+              </summary>
+              <div className="space-y-2 pl-1 sm:pl-6">
+                {g.walks.map((r) => (
+                  <Card key={r.project.id} r={r} />
+                ))}
+                {!g.walks.length && canEdit && g.companyId && (
+                  <Link
+                    href={`/discovery/new?company=${g.companyId}`}
+                    className="flex min-h-11 items-center gap-1.5 rounded-2xl border border-dashed border-border px-4 text-sm text-muted-foreground"
+                  >
+                    <Plus className="size-4" /> Start a walk for {g.name}
+                  </Link>
+                )}
+              </div>
+            </details>
+          );
+        })}
     </div>
   );
 }

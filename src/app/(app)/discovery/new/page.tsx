@@ -7,9 +7,11 @@ import { ProjectForm } from "@/components/discovery/project-form";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "New site walk" };
 
-export default async function NewDiscoveryPage() {
+export default async function NewDiscoveryPage({ searchParams }: { searchParams: Promise<{ company?: string }> }) {
   const ctx = await requirePermission("update", "project");
   const options = await loadProjectFormOptions(ctx.organization.id);
+  const { company } = await searchParams;
+  const defaultClientId = options.clients.some((c) => c.id === company) ? company : undefined;
   return (
     <div className="mx-auto max-w-xl space-y-5">
       <Link href="/discovery" className="inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground">
@@ -21,7 +23,7 @@ export default async function NewDiscoveryPage() {
           Pre-install discovery checklist — 28 sections. You can fill it in any order, offline, and come back later.
         </p>
       </div>
-      <ProjectForm {...options} />
+      <ProjectForm {...options} defaultClientId={defaultClientId} />
     </div>
   );
 }
