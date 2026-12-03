@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import { and, asc, eq, isNull } from "drizzle-orm";
+import { db } from "@/db";
+import { clients } from "@/db/schema";
 import { requireRole } from "@/lib/auth-helpers";
 import { computeSuggestions, getProject, loadProjectData } from "@/lib/discovery/load";
 import { sectionTables, type AnswerState } from "@/lib/discovery/templates";
@@ -63,6 +66,17 @@ export default async function DiscoverySectionPage({
     }));
 
   const allSuggestions = section.key === "rollup" ? computeSuggestions(template, recordRows) : {};
+
+  // The walk's company is picked from the organization's client list.
+  const fieldOptions: Record<string, string[]> = {};
+  if (section.key === "cover") {
+    const list = await db
+      .select({ name: clients.name })
+      .from(clients)
+      .where(and(eq(clients.organizationId, ctx.organization.id), eq(clients.status, "active"), isNull(clients.archivedAt)))
+      .orderBy(asc(clients.name));
+    if (list.length) fieldOptions["cover.client_name"] = list.map((c) => c.name);
+  }
   const prev = template.sections[idx - 1];
   const next = template.sections[idx + 1];
 
@@ -75,6 +89,7 @@ export default async function DiscoverySectionPage({
       records={records}
       photos={photos}
       suggestions={allSuggestions}
+      fieldOptions={fieldOptions}
       sectionNa={project.naSections.includes(section.key)}
       prev={prev ? { key: prev.key, title: prev.short } : null}
       next={next ? { key: next.key, title: next.short } : null}

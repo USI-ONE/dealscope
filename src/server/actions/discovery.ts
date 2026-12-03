@@ -146,8 +146,25 @@ export const updateDiscoveryProject = authedAction
   .action(async ({ parsedInput, ctx }) => {
     await authorize("update", "project");
     const p = await assertProject(parsedInput.projectId, ctx.organization.id);
-    await validateLinks(parsedInput, ctx.organization.id);
+    const { clientName } = await validateLinks(parsedInput, ctx.organization.id);
     await assertOwned(memberships, parsedInput.leadMembershipId, ctx.organization.id, "Member");
+    // A newly chosen company also becomes the cover page's company name.
+    if (parsedInput.clientId && parsedInput.clientId !== p.clientId && clientName) {
+      await db
+        .insert(discoveryAnswers)
+        .values({
+          organizationId: ctx.organization.id,
+          projectId: p.id,
+          questionKey: "cover.client_name",
+          value: { v: clientName },
+          answeredByMembershipId: ctx.membership.id,
+          clientUpdatedAt: new Date(),
+        })
+        .onConflictDoUpdate({
+          target: [discoveryAnswers.projectId, discoveryAnswers.questionKey],
+          set: { value: { v: clientName }, clientUpdatedAt: new Date(), updatedAt: new Date() },
+        });
+    }
     await db
       .update(discoveryProjects)
       .set({
@@ -299,6 +316,17 @@ export const saveDiscoveryAnswer = authedAction
         // can't clobber a newer edit made from another device.
         setWhere: sql`${discoveryAnswers.clientUpdatedAt} IS NULL OR ${discoveryAnswers.clientUpdatedAt} <= ${clientUpdatedAt.toISOString()}`,
       });
+    // Keep the walk's linked company in step with the cover-page pick.
+    if (parsedInput.questionKey === "cover.client_name") {
+      const name = typeof parsedInput.value.v === "string" ? parsedInput.value.v.trim() : "";
+      const c = name
+        ? await db.query.clients.findFirst({
+            where: and(eq(clients.organizationId, ctx.organization.id), sql`lower(${clients.name}) = ${name.toLowerCase()}`),
+            columns: { id: true },
+          })
+        : null;
+      await db.update(discoveryProjects).set({ clientId: c?.id ?? null }).where(eq(discoveryProjects.id, p.id));
+    }
     await touchProject(p);
     return { ok: true };
   });

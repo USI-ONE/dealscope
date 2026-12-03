@@ -23,6 +23,7 @@ export function SectionView({
   records,
   photos,
   suggestions,
+  fieldOptions,
   sectionNa,
   prev,
   next,
@@ -34,6 +35,8 @@ export function SectionView({
   records: Record<string, RecordRow[]>;
   photos: ServerPhoto[];
   suggestions: Record<string, { count: number; label: string }>;
+  /** Replaces a free-text question with a pick-list (e.g. the company). */
+  fieldOptions?: Record<string, string[]>;
   sectionNa: boolean;
   prev: NavTarget;
   next: NavTarget;
@@ -190,10 +193,16 @@ export function SectionView({
                 {block.fields.map((f) => {
                   const qk = `${section.key}.${f.key}`;
                   if (onlyOpen && !openSnapshot.has(qk)) return null;
+                  const opts = fieldOptions?.[qk];
                   return (
                     <QuestionCard
                       key={qk}
-                      field={{ ...f, questionKey: qk, sectionKey: section.key }}
+                      field={{
+                        ...f,
+                        ...(opts?.length ? { type: "choice" as const, options: opts } : {}),
+                        questionKey: qk,
+                        sectionKey: section.key,
+                      }}
                       initial={effective(qk)}
                       serverPhotos={photosByQuestion.get(qk) ?? []}
                       suggestion={suggestions[qk]}

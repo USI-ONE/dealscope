@@ -81,9 +81,9 @@ export function ProjectForm({
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
-          <label className={label} htmlFor="client">Client</label>
+          <label className={label} htmlFor="client">Company</label>
           <select id="client" value={form.clientId} onChange={set("clientId")} className={select}>
-            <option value="">— None —</option>
+            <option value="">— Choose a company —</option>
             {clients.map((c) => (
               <option key={c.id} value={c.id}>{c.label}</option>
             ))}
