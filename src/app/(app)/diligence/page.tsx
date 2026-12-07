@@ -17,7 +17,7 @@ import {
   type EngagementRow,
 } from "@/components/diligence/engagement-list";
 
-export const metadata = { title: "DealScope · Diligence" };
+export const metadata = { title: "Business Diligence" };
 
 export default async function TechOsDiligencePage() {
   const ctx = await requireContext({ allowExternal: true });
@@ -106,7 +106,7 @@ export default async function TechOsDiligencePage() {
             M&amp;A Due Diligence
           </p>
           <h1 className="text-3xl font-bold tracking-[-0.03em] text-foreground sm:text-4xl">
-            Engagements
+            Business Diligence
           </h1>
           <p className="mt-2 max-w-xl text-[15px] text-muted-foreground">
             Pre-acquisition diligence from first interview to executive briefing.

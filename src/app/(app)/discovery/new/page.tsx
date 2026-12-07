@@ -15,7 +15,7 @@ export default async function NewDiscoveryPage({ searchParams }: { searchParams:
   return (
     <div className="mx-auto max-w-xl space-y-5">
       <Link href="/discovery" className="inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground">
-        <ChevronLeft className="size-4" /> Site discovery
+        <ChevronLeft className="size-4" /> Site Walks
       </Link>
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">New site walk</h1>

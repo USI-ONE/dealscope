@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "DealScope",
     short_name: "DealScope",
-    description: "M&A diligence and pre-install site discovery.",
+    description: "Business diligence and pre-install site walks.",
     start_url: "/discovery",
     scope: "/",
     display: "standalone",

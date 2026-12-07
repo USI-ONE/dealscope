@@ -8,8 +8,8 @@ import { Building2, ClipboardCheck, FileSearch, Menu, UserCircle2, Users, X } fr
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
-  { href: "/diligence", label: "Engagements", icon: FileSearch, external: true },
-  { href: "/discovery", label: "Site discovery", icon: ClipboardCheck },
+  { href: "/discovery", label: "Site Walks", icon: ClipboardCheck },
+  { href: "/diligence", label: "Business Diligence", icon: FileSearch, external: true },
   { href: "/settings/members", label: "Members", icon: Users },
   { href: "/settings/account", label: "My account", icon: UserCircle2 },
   { href: "/settings/organization", label: "Organization", icon: Building2 },

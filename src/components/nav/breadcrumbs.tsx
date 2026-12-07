@@ -10,8 +10,8 @@ type Crumb = { label: string; href?: string };
 
 /** Section crumb we can show instantly while names (walks, engagements) load. */
 function sectionOnly(path: string): Crumb[] {
-  if (path.startsWith("/discovery")) return [{ label: "Site discovery", href: "/discovery" }];
-  if (path.startsWith("/diligence")) return [{ label: "Engagements", href: "/diligence" }];
+  if (path.startsWith("/discovery")) return [{ label: "Site Walks", href: "/discovery" }];
+  if (path.startsWith("/diligence")) return [{ label: "Business Diligence", href: "/diligence" }];
   if (path.startsWith("/settings")) return [{ label: "Settings", href: "/settings/account" }];
   return [];
 }

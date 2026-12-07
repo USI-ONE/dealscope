@@ -38,7 +38,7 @@ export async function buildBreadcrumbs(
     }
 
     if (path.startsWith("/discovery")) {
-      const crumbs: BreadcrumbSegment[] = [{ label: "Site discovery", href: "/discovery" }];
+      const crumbs: BreadcrumbSegment[] = [{ label: "Site Walks", href: "/discovery" }];
       const m = path.match(/^\/discovery\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
       if (m) {
         const project = await db.query.discoveryProjects.findFirst({
@@ -52,7 +52,7 @@ export async function buildBreadcrumbs(
 
     if (path.startsWith("/diligence")) {
       const crumbs: BreadcrumbSegment[] = [
-        { label: "Engagements", href: "/diligence" },
+        { label: "Business Diligence", href: "/diligence" },
       ];
 
       const engMatch = path.match(/^\/diligence\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);

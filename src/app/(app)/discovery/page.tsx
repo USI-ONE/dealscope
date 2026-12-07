@@ -8,7 +8,7 @@ import { listProjectsWithProgress } from "@/lib/discovery/load";
 import { DiscoveryStatusPill, ProgressRing } from "@/components/discovery/status-pill";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Site discovery" };
+export const metadata = { title: "Site Walks" };
 
 export default async function DiscoveryListPage() {
   const ctx = await requireRole("member");
@@ -72,7 +72,7 @@ export default async function DiscoveryListPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Site discovery</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Site Walks</h1>
           <p className="text-sm text-muted-foreground">Pre-install walkthroughs — built for your phone, works offline.</p>
         </div>
         <div className="flex shrink-0 gap-2">

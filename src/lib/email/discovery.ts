@@ -51,6 +51,6 @@ export async function sendInfoRequestAnsweredEmail(opts: {
   await sendEmail({
     to: opts.to,
     subject: `${opts.recipient} answered the ${opts.site} questions`,
-    htmlBody: emailLayout("Answers received", body, { label: "Review the answers", href: opts.link }, "DealScope site discovery"),
+    htmlBody: emailLayout("Answers received", body, { label: "Review the answers", href: opts.link }, "DealScope Site Walks"),
   });
 }

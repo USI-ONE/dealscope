@@ -16,14 +16,14 @@ type NavItem = {
 const PRIMARY_NAV: NavItem[] = [
   {
     href: "/diligence",
-    label: "Engagements",
+    label: "Business Diligence",
     icon: FileSearch,
     externalDiligenceVisible: true,
   },
 ];
 
 export const FIELD_NAV: NavItem[] = [
-  { href: "/discovery", label: "Site discovery", icon: ClipboardCheck },
+  { href: "/discovery", label: "Site Walks", icon: ClipboardCheck },
 ];
 
 const SETTINGS_NAV: NavItem[] = [

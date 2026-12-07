@@ -11,7 +11,7 @@ import { PrintButton } from "@/components/discovery/print-button";
 import { photoSrc } from "@/lib/discovery/photo-variants";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Site discovery report" };
+export const metadata = { title: "Site walk report" };
 
 export default async function DiscoveryReportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -214,7 +214,7 @@ export default async function DiscoveryReportPage({ params }: { params: Promise<
 
       {idx.sections.size > 0 && (
         <p className="border-t border-border pt-3 text-xs text-muted-foreground">
-          Generated {new Date().toLocaleString("en-US")} · DealScope site discovery
+          Generated {new Date().toLocaleString("en-US")} · DealScope site walk
         </p>
       )}
     </div>

@@ -97,7 +97,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
     <div className="mx-auto max-w-5xl space-y-8 pb-16 print:max-w-none print:space-y-6 print:text-[11px]">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Link href="/discovery" className="inline-flex min-h-10 items-center gap-1 text-sm text-muted-foreground">
-          <ChevronLeft className="size-4" /> Site discovery
+          <ChevronLeft className="size-4" /> Site Walks
         </Link>
         <div className="flex flex-wrap gap-2">
           {isAiConfigured() && assessments.length >= 2 && (
