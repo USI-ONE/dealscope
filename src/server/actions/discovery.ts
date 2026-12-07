@@ -14,6 +14,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { del } from "@vercel/blob";
+import { syncWalkFindings } from "@/lib/discovery/diligence-sync";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -181,6 +182,12 @@ export const updateDiscoveryProject = authedAction
         updatedAt: new Date(),
       })
       .where(eq(discoveryProjects.id, p.id));
+    // Newly linked (or re-linked) to a Business Diligence engagement: push the walk's findings there.
+    const newEngagement = parsedInput.engagementId !== undefined ? parsedInput.engagementId : p.engagementId;
+    if (newEngagement && newEngagement !== p.engagementId) {
+      await syncWalkFindings({ ...p, engagementId: newEngagement }).catch((e) => console.error("walk sync failed", e));
+      revalidatePath(`/diligence/${newEngagement}`);
+    }
     revalidatePath(`/discovery/${p.id}`);
     revalidatePath("/discovery");
     return { ok: true };

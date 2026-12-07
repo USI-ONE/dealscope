@@ -2,7 +2,7 @@ import { ScrollActiveIntoView } from "@/components/ui/scroll-active-into-view";
 import Link from "next/link";
 import { Fragment } from "react";
 import { notFound } from "next/navigation";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import {
   Activity,
   Building2,
@@ -41,13 +41,18 @@ import {
   diligenceSessions,
   diligenceVaultFiles,
   diligenceWorkstreamTasks,
+  discoveryAnswers,
+  discoveryProjects,
   memberships,
   siteSurveyItems,
   siteSurveys,
   users,
 } from "@/db/schema";
 import { getOrgMembers, requireContext } from "@/lib/auth-helpers";
-import { can } from "@/lib/rbac";
+import { can, isExternalRole } from "@/lib/rbac";
+import { SiteWalksCard, type LinkedWalk, type WalkOption } from "@/components/diligence/site-walks-card";
+import { loadSiteAssessment } from "@/lib/discovery/assessment-store";
+import { syncedFindingCounts } from "@/lib/discovery/diligence-sync";
 import { Button } from "@/components/ui/button";
 import { ArtifactsCard } from "@/components/diligence/artifacts-card";
 import { TrackHealthCard } from "@/components/diligence/track-health-card";
@@ -296,6 +301,64 @@ export default async function DiligenceEngagementPage({
       : [];
 
   const canEdit = can("update", "diligence", { role: ctx.membership.role });
+
+  // Site walks linked to this engagement (internal users only).
+  const internal = !isExternalRole(ctx.membership.role);
+  const walkRows = internal
+    ? await db
+        .select({ project: discoveryProjects, site: discoveryAnswers.value, client: clients.name })
+        .from(discoveryProjects)
+        .leftJoin(
+          discoveryAnswers,
+          and(eq(discoveryAnswers.projectId, discoveryProjects.id), eq(discoveryAnswers.questionKey, "cover.site_name")),
+        )
+        .leftJoin(clients, eq(clients.id, discoveryProjects.clientId))
+        .where(and(eq(discoveryProjects.organizationId, ctx.organization.id), isNull(discoveryProjects.archivedAt)))
+    : [];
+  const walkLabel = (r: (typeof walkRows)[number]) => {
+    const site = typeof r.site?.v === "string" && r.site.v.trim() ? r.site.v.trim() : r.project.name;
+    return r.client && r.client.toLowerCase() !== site.toLowerCase() ? `${r.client} · ${site}` : site;
+  };
+  const linkedWalkRows = walkRows.filter((r) => r.project.engagementId === engagement.id);
+  let linkedWalks: LinkedWalk[] = [];
+  let walkOptions: WalkOption[] = [];
+  if (internal && tab === "summary") {
+    const synced = await syncedFindingCounts(engagement.id);
+    linkedWalks = await Promise.all(
+      linkedWalkRows.map(async (r) => {
+        const { assessment: a, data, tasks } = await loadSiteAssessment(r.project);
+        const s = synced.get(r.project.id);
+        return {
+          id: r.project.id,
+          name: walkLabel(r),
+          status: r.project.status,
+          grade: a.assessed ? a.grade : null,
+          score: a.assessed ? a.score : null,
+          risks: data.recordRows.filter((x) => x.tableKey === "risks").length,
+          tasksOpen: tasks.filter((t) => t.status === "open" || t.status === "in_progress").length,
+          tasksTotal: tasks.length,
+          synced: s?.total ?? 0,
+          syncedOpen: s?.open ?? 0,
+        };
+      }),
+    );
+    const engNames = new Map(
+      (
+        await db
+          .select({ id: diligenceEngagements.id, name: diligenceEngagements.targetCompanyName })
+          .from(diligenceEngagements)
+          .where(eq(diligenceEngagements.organizationId, ctx.organization.id))
+      ).map((e) => [e.id, e.name]),
+    );
+    walkOptions = walkRows
+      .filter((r) => r.project.engagementId !== engagement.id)
+      .map((r) => ({
+        id: r.project.id,
+        label: walkLabel(r),
+        linkedElsewhere: r.project.engagementId ? (engNames.get(r.project.engagementId) ?? "another engagement") : null,
+      }))
+      .sort((x, y) => x.label.localeCompare(y.label));
+  }
   const canDelete = can("delete", "diligence", { role: ctx.membership.role });
   const canConvertToClient =
     can("create", "client", { role: ctx.membership.role }) && canEdit;
@@ -322,6 +385,16 @@ export default async function DiligenceEngagementPage({
               <h1 className="text-3xl font-bold tracking-[-0.04em] text-foreground sm:text-4xl">
                 {engagement.targetCompanyName}
               </h1>
+              {linkedWalkRows.map((r) => (
+                <Link
+                  key={r.project.id}
+                  href={`/discovery/${r.project.id}`}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[13px] font-medium hover:border-foreground/30"
+                  title="Open the site walk"
+                >
+                  Site walk · {walkLabel(r)}
+                </Link>
+              ))}
               {linkedClient && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/12 px-3 py-1.5 text-[13px] font-semibold text-emerald-700 dark:text-emerald-400">
                   <svg viewBox="0 0 8 8" fill="currentColor" className="size-1.5">
@@ -576,6 +649,10 @@ export default async function DiligenceEngagementPage({
             responses={itResponses}
             industry={engagement.industry ?? null}
           />
+
+          {internal && (
+            <SiteWalksCard engagementId={engagement.id} walks={linkedWalks} options={walkOptions} canEdit={canEdit} />
+          )}
 
           <FindingsCard
             engagementId={engagement.id}

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { get } from "@vercel/blob";
 import { contentDisposition } from "@/lib/security/blob-policy";
 import { auth } from "@/auth";
+import { hasDiligenceAccess } from "@/lib/rbac";
 import { db } from "@/db";
 import { diligenceEngagements, diligenceVaultFiles, memberships, users } from "@/db/schema";
 
@@ -27,6 +28,8 @@ export async function GET(
       where: and(eq(memberships.userId, user.id), eq(memberships.isActive, true)),
     });
     if (!membership) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    if (!hasDiligenceAccess({ role: membership.role, diligenceAccess: membership.diligenceAccess }))
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const engagement = await db.query.diligenceEngagements.findFirst({
       where: and(

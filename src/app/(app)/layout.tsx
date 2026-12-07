@@ -23,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const canSeeFinance = canCtx("read", "finance", context);
   const externalDiligence = isExternalRole(context.membership.role);
+  const canSeeDiligence = canCtx("read", "diligence", context);
 
   const h = await headers();
   const path = h.get("x-pathname") || h.get("x-invoke-path") || "";
@@ -37,6 +38,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     }
   }
 
+  // Business Diligence switched off for this person: send them to Site Walks.
+  if (!canSeeDiligence && path.startsWith("/diligence")) redirect("/discovery");
+
   const breadcrumbs = await buildBreadcrumbs(path, context.organization.id);
 
   return (
@@ -44,6 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <AppSidebar
         canSeeFinance={canSeeFinance}
         externalDiligence={externalDiligence}
+        canSeeDiligence={canSeeDiligence}
         user={{
           name: context.user.name,
           email: context.user.email,

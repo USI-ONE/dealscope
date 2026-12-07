@@ -14,7 +14,7 @@ import {
   standards,
   type ClientControlAssessment,
 } from "@/db/schema";
-import { requireContext } from "@/lib/auth-helpers";
+import { requirePermission } from "@/lib/auth-helpers";
 import { buildGapReportDocx } from "@/lib/compliance/docx-builder";
 
 export const runtime = "nodejs";
@@ -32,7 +32,7 @@ export async function GET(
   ctxArg: { params: Promise<{ id: string; standardId: string }> },
 ) {
   const { id, standardId } = await ctxArg.params;
-  const ctx = await requireContext({ allowExternal: true });
+  const ctx = await requirePermission("read", "diligence");
 
   const engagement = await db.query.diligenceEngagements.findFirst({
     where: and(

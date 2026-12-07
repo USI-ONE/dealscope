@@ -8,6 +8,7 @@ import {
   resetUserPassword,
   setMembershipActive,
   updateMembershipFinanceAccess,
+  updateMembershipDiligenceAccess,
   updateMembershipRole,
 } from "@/server/actions/members";
 import { ROLE_LABEL, ROLE_ORDER, roleLabel } from "@/lib/role-labels";
@@ -29,6 +30,7 @@ export type MemberRow = {
   image: string | null;
   role: Role;
   financeAccess: boolean;
+  diligenceAccess: boolean;
   isActive: boolean;
   joinedAt: Date | string | null;
 };
@@ -50,6 +52,7 @@ export function MembersTable({
             <th className="px-4 py-2 font-medium">User</th>
             <th className="px-4 py-2 font-medium">Role</th>
             <th className="px-4 py-2 font-medium">Finance</th>
+            <th className="px-4 py-2 font-medium" title="Business Diligence. Off = Site Walks only.">Diligence</th>
             <th className="px-4 py-2 font-medium">Status</th>
             <th className="px-4 py-2 font-medium">Joined</th>
             <th className="px-4 py-2"></th>
@@ -107,6 +110,19 @@ function MemberTableRow({
       }
     });
   };
+
+  const onDiligence = (diligenceAccess: boolean) => {
+    start(async () => {
+      const r = await updateMembershipDiligenceAccess({ membershipId: member.membershipId, diligenceAccess });
+      if (r?.serverError) toast.error(r.serverError);
+      else {
+        toast.success(diligenceAccess ? "Business Diligence turned on" : "Business Diligence turned off: Site Walks only");
+        router.refresh();
+      }
+    });
+  };
+  // Owners, executives and outside guests always have it.
+  const diligenceByRole = member.role === "owner" || member.role === "executive" || member.role === "external_diligence";
 
   const onActive = () => {
     if (
@@ -180,6 +196,25 @@ function MemberTableRow({
           </Badge>
         ) : (
           "—"
+        )}
+      </td>
+      <td data-label="Diligence" className="px-4 py-2.5">
+        {diligenceByRole ? (
+          <span className="text-xs text-muted-foreground">Always</span>
+        ) : isOwner ? (
+          <label className="inline-flex items-center gap-2 text-xs">
+            <input
+              type="checkbox"
+              checked={member.diligenceAccess}
+              disabled={pending}
+              onChange={(e) => onDiligence(e.target.checked)}
+            />
+            {member.diligenceAccess ? "On" : "Site Walks only"}
+          </label>
+        ) : member.diligenceAccess ? (
+          "On"
+        ) : (
+          <span className="text-xs text-muted-foreground">Site Walks only</span>
         )}
       </td>
       <td data-label="Status" className="px-4 py-2.5">

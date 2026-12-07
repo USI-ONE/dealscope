@@ -61,6 +61,12 @@ export const memberships = pgTable(
      * tiers. Owner / executive bypass via role.
      */
     financeAccess: boolean("finance_access").notNull().default(false),
+    /**
+     * Business Diligence (/diligence) for manager / member tiers. Owners can
+     * switch it off for field staff, who then work only in Site Walks.
+     * Owner / executive / external guests bypass via role.
+     */
+    diligenceAccess: boolean("diligence_access").notNull().default(true),
     invitedAt: timestamp("invited_at", { withTimezone: true }),
     joinedAt: timestamp("joined_at", { withTimezone: true }),
     ...timestamps,

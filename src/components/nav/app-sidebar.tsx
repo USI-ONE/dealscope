@@ -53,10 +53,13 @@ function NavLink({ item, active }: { item: NavItem; active: boolean }) {
 
 export function AppSidebar({
   externalDiligence,
+  canSeeDiligence = true,
   user,
 }: {
   canSeeFinance: boolean;
   externalDiligence: boolean;
+  /** Per-person Business Diligence switch (see memberships.diligence_access). */
+  canSeeDiligence?: boolean;
   user: { name: string | null; email: string; role: string };
 }) {
   const pathname = usePathname();
@@ -99,6 +102,8 @@ export function AppSidebar({
 
       {/* Primary nav */}
       <nav className="flex-1 overflow-y-auto px-3 py-4">
+        {canSeeDiligence && (
+        <>
         <p className="mb-1.5 px-2.5 text-[10px] font-semibold uppercase tracking-widest text-white/25">
           Diligence
         </p>
@@ -111,6 +116,8 @@ export function AppSidebar({
             ),
           )}
         </ul>
+        </>
+        )}
 
         {!externalDiligence && (
           <div className="mt-6">

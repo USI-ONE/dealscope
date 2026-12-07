@@ -18,7 +18,7 @@ import {
 } from "lucide-react";
 import { db } from "@/db";
 import { clients, diligenceEngagements, discoveryInfoRequests, discoveryTopologies } from "@/db/schema";
-import { requireRole } from "@/lib/auth-helpers";
+import { canCtx, requireRole } from "@/lib/auth-helpers";
 import { getProject, loadProjectData } from "@/lib/discovery/load";
 import { assessSite, gradeBadge } from "@/lib/discovery/assessment";
 import { loadTasks, resolvedFindings } from "@/lib/discovery/remediation";
@@ -111,11 +111,14 @@ export default async function DiscoveryHubPage({ params }: { params: Promise<{ i
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
         {project.scheduledDate && <span>Walked {project.scheduledDate}</span>}
         {client && <span>{client.name}</span>}
-        {engagement && (
-          <Link href={`/diligence/${engagement.id}`} className="underline-offset-2 hover:underline">
-            Engagement: {engagement.targetCompanyName}
-          </Link>
-        )}
+        {engagement &&
+          (canCtx("read", "diligence", ctx) ? (
+            <Link href={`/diligence/${engagement.id}`} className="underline-offset-2 hover:underline">
+              Business Diligence: {engagement.targetCompanyName}
+            </Link>
+          ) : (
+            <span>Business Diligence: {engagement.targetCompanyName}</span>
+          ))}
         {mapsHref && (
           <a href={mapsHref} target="_blank" rel="noreferrer" className="flex items-center gap-1 underline-offset-2 hover:underline">
             <MapPin className="size-3.5" /> {project.siteAddress}

@@ -10,7 +10,7 @@ import {
   diligenceEngagementResponses,
   diligenceEngagements,
 } from "@/db/schema";
-import { requireContext } from "@/lib/auth-helpers";
+import { requirePermission } from "@/lib/auth-helpers";
 import { INDUSTRY_LABELS } from "@/lib/diligence/industries";
 import { getQuestionsForIndustry } from "@/lib/diligence/question-library";
 import {
@@ -34,7 +34,7 @@ export async function GET(
   ctxArg: { params: Promise<{ id: string }> },
 ) {
   const { id } = await ctxArg.params;
-  const ctx = await requireContext({ allowExternal: true });
+  const ctx = await requirePermission("read", "diligence");
 
   const engagement = await db.query.diligenceEngagements.findFirst({
     where: and(

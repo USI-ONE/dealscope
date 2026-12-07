@@ -93,6 +93,7 @@ export async function requirePermission(
   const allowed = can(action, resource, {
     role: ctx.membership.role,
     financeAccess: ctx.membership.financeAccess,
+    diligenceAccess: ctx.membership.diligenceAccess,
   });
   if (!allowed) {
     throw new AuthError(
@@ -107,6 +108,7 @@ export function canCtx(action: Action, resource: Resource, ctx: ActiveContext): 
   return can(action, resource, {
     role: ctx.membership.role,
     financeAccess: ctx.membership.financeAccess,
+    diligenceAccess: ctx.membership.diligenceAccess,
   });
 }
 

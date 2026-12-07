@@ -34,6 +34,7 @@ export default async function MembersPage() {
     image: r.user.image,
     role: r.membership.role,
     financeAccess: r.membership.financeAccess,
+    diligenceAccess: r.membership.diligenceAccess,
     isActive: r.membership.isActive,
     joinedAt: r.membership.joinedAt,
   }));

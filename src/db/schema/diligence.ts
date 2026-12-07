@@ -217,6 +217,10 @@ export const diligenceFindings = pgTable(
     relatedArtifactIds: jsonb("related_artifact_ids").$type<string[]>().notNull().default([]),
     status: diligenceFindingStatusEnum("status").notNull().default("open"),
     immediate: boolean("immediate").notNull().default(false),
+    /** Set when synced from a linked site walk, e.g. "walk:<projectId>:risk:<recordId>". */
+    sourceRef: text("source_ref"),
+    /** The site walk (discovery_projects.id) a synced finding came from. */
+    sourceProjectId: uuid("source_project_id"),
     ...timestamps,
   },
   (t) => ({

@@ -197,9 +197,19 @@ const IMPLIED: Record<Action, Action[]> = {
 export type PermissionContext = {
   role: Role;
   financeAccess?: boolean;
+  /** false = Business Diligence switched off for this person (manager / member only). */
+  diligenceAccess?: boolean;
 };
 
+/** Roles that always keep Business Diligence, whatever the per-person switch says. */
+const DILIGENCE_BYPASS: Role[] = ["owner", "executive", "external_diligence"];
+
+export function hasDiligenceAccess(ctx: PermissionContext) {
+  return ctx.diligenceAccess !== false || DILIGENCE_BYPASS.includes(ctx.role);
+}
+
 export function can(action: Action, resource: Resource, ctx: PermissionContext): boolean {
+  if (resource === "diligence" && !hasDiligenceAccess(ctx)) return false;
   const rules = PERMISSIONS[ctx.role] ?? [];
   for (const rule of rules) {
     if (rule.resource !== resource) continue;

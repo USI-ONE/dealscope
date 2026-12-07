@@ -1,6 +1,6 @@
 import { signOut } from "@/auth";
 import { Button } from "@/components/ui/button";
-import type { ActiveContext } from "@/lib/auth-helpers";
+import { canCtx, type ActiveContext } from "@/lib/auth-helpers";
 import { LogOut } from "lucide-react";
 import { isExternalRole } from "@/lib/rbac";
 import { Breadcrumbs } from "./breadcrumbs";
@@ -30,7 +30,10 @@ export function AppHeader({
         minHeight: "calc(3rem + env(safe-area-inset-top))",
       }}
     >
-      <MobileNav externalDiligence={isExternalRole(membership.role)} />
+      <MobileNav
+        externalDiligence={isExternalRole(membership.role)}
+        canSeeDiligence={canCtx("read", "diligence", context)}
+      />
       {/* Breadcrumb — re-resolved on every client navigation */}
       <Breadcrumbs initial={breadcrumbs} initialPath={path} fallback={organization.name} />
 

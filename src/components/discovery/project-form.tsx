@@ -93,7 +93,7 @@ export function ProjectForm({
           </select>
         </div>
         <div>
-          <label className={label} htmlFor="eng">Diligence engagement</label>
+          <label className={label} htmlFor="eng">Business Diligence engagement</label>
           <select id="eng" value={form.engagementId} onChange={set("engagementId")} className={select}>
             <option value="">— None —</option>
             {engagements.map((c) => (

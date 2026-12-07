@@ -16,7 +16,13 @@ const ITEMS = [
 ];
 
 /** Phone-width navigation — the desktop sidebar is hidden below md. */
-export function MobileNav({ externalDiligence }: { externalDiligence: boolean }) {
+export function MobileNav({
+  externalDiligence,
+  canSeeDiligence = true,
+}: {
+  externalDiligence: boolean;
+  canSeeDiligence?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
@@ -56,7 +62,7 @@ export function MobileNav({ externalDiligence }: { externalDiligence: boolean })
               </button>
             </div>
             <ul className="space-y-1 px-3">
-              {ITEMS.filter((i) => (externalDiligence ? i.external : true)).map((item) => {
+              {ITEMS.filter((i) => (externalDiligence ? i.external : canSeeDiligence || i.href !== "/diligence")).map((item) => {
                 const active = pathname?.startsWith(item.href);
                 return (
                   <li key={item.href}>

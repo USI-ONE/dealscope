@@ -91,6 +91,28 @@ export const updateMembershipRole = authedAction
     return { ok: true };
   });
 
+/** Per-person Business Diligence switch (owners only). Owners, executives
+ *  and outside diligence guests keep access regardless. */
+export const updateMembershipDiligenceAccess = authedAction
+  .schema(z.object({ membershipId: z.string().uuid(), diligenceAccess: z.boolean() }))
+  .action(async ({ parsedInput, ctx }) => {
+    await authorize("update", "membership");
+    if (ctx.membership.role !== "owner") {
+      throw new PublicError("Only owners can change Business Diligence access");
+    }
+    await db
+      .update(memberships)
+      .set({ diligenceAccess: parsedInput.diligenceAccess, updatedAt: new Date() })
+      .where(
+        and(
+          eq(memberships.id, parsedInput.membershipId),
+          eq(memberships.organizationId, ctx.organization.id),
+        ),
+      );
+    revalidatePath("/settings/members");
+    return { ok: true };
+  });
+
 export const updateMembershipFinanceAccess = authedAction
   .schema(
     z.object({
