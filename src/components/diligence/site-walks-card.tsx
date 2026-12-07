@@ -15,11 +15,8 @@ export type LinkedWalk = {
   status: string;
   grade: string | null;
   score: number | null;
-  risks: number;
-  tasksOpen: number;
-  tasksTotal: number;
-  synced: number;
-  syncedOpen: number;
+  /** Walk checklist completion. */
+  pct: number;
 };
 
 export type WalkOption = { id: string; label: string; linkedElsewhere: string | null };
@@ -32,25 +29,34 @@ const GRADE: Record<string, string> = {
   F: "bg-red-500/15 text-red-700 dark:text-red-400",
 };
 
-const summarize = (r: { added: number; updated: number; mitigated: number; closed: number }) =>
+const STATUS: Record<string, string> = {
+  planning: "Planning",
+  in_progress: "In progress",
+  review: "In review",
+  complete: "Complete",
+  cancelled: "Cancelled",
+};
+
+const summarize = (r: { filled: number; updated: number; kept: number }) =>
   [
-    r.added && `${r.added} added`,
+    r.filled && `${r.filled} answered`,
     r.updated && `${r.updated} updated`,
-    r.mitigated && `${r.mitigated} mitigated`,
-    r.closed && `${r.closed} closed`,
+    r.kept && `${r.kept} left as your team answered them`,
   ]
     .filter(Boolean)
-    .join(", ") || "no changes";
+    .join(", ") || "nothing new";
 
 export function SiteWalksCard({
   engagementId,
   walks,
   options,
+  fedAnswers,
   canEdit,
 }: {
   engagementId: string;
   walks: LinkedWalk[];
   options: WalkOption[];
+  fedAnswers: number;
   canEdit: boolean;
 }) {
   const router = useRouter();
@@ -64,14 +70,14 @@ export function SiteWalksCard({
     start(async () => {
       const r = await linkSiteWalk({ engagementId, projectId: pick });
       if (r?.serverError) return void toast.error(r.serverError);
-      toast.success(`Site walk linked. Findings: ${summarize(r!.data!)}`);
+      toast.success(`Site walk linked. Questions: ${summarize(r!.data!)}`);
       setPick("");
       router.refresh();
     });
   };
 
   const unlink = (w: LinkedWalk) => {
-    if (!confirm(`Unlink ${w.name}? Findings already pushed stay on this engagement.`)) return;
+    if (!confirm(`Unlink ${w.name}? It stays a standalone walk under its client.`)) return;
     start(async () => {
       const r = await unlinkSiteWalk({ projectId: w.id });
       if (r?.serverError) return void toast.error(r.serverError);
@@ -84,7 +90,7 @@ export function SiteWalksCard({
     start(async () => {
       const r = await syncSiteWalks({ engagementId });
       if (r?.serverError) return void toast.error(r.serverError);
-      toast.success(`Synced ${r!.data!.walks} site walk${r!.data!.walks === 1 ? "" : "s"}: ${summarize(r!.data!)}`);
+      toast.success(`Pulled from ${r!.data!.walks} site walk${r!.data!.walks === 1 ? "" : "s"}: ${summarize(r!.data!)}`);
       router.refresh();
     });
 
@@ -97,13 +103,14 @@ export function SiteWalksCard({
               <ClipboardCheck className="size-4" /> Site walks
             </h3>
             <p className="mt-1 max-w-xl text-xs text-muted-foreground">
-              On-site walks for this deal. Their risks and scored findings are pushed into Findings below, and are
-              marked mitigated as the walk&apos;s remediation tasks close.
+              What the field team sees on site answers this engagement&apos;s IT and Facilities questions. Anything
+              your team has answered or edited is never overwritten.
+              {fedAnswers > 0 && ` ${fedAnswers} question${fedAnswers === 1 ? "" : "s"} currently answered from site walks.`}
             </p>
           </div>
           {canEdit && walks.length > 0 && (
             <Button size="sm" variant="outline" onClick={sync} disabled={pending}>
-              <RefreshCw className={`mr-1 size-3.5 ${pending ? "animate-spin" : ""}`} /> Sync findings
+              <RefreshCw className={`mr-1 size-3.5 ${pending ? "animate-spin" : ""}`} /> Pull walk answers
             </Button>
           )}
         </div>
@@ -129,14 +136,10 @@ export function SiteWalksCard({
                     {w.name}
                   </Link>
                   <p className="text-xs text-muted-foreground">
-                    {w.risks} risk{w.risks === 1 ? "" : "s"} logged · {w.tasksTotal ? `${w.tasksTotal - w.tasksOpen}/${w.tasksTotal} remediation tasks closed` : "no remediation plan"} ·{" "}
-                    {w.synced ? `${w.synced} findings pushed (${w.syncedOpen} open)` : "not synced yet"}
+                    {STATUS[w.status] ?? w.status} · checklist {w.pct}% complete
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-1">
-                  <Button asChild size="sm" variant="ghost">
-                    <Link href={`/discovery/${w.id}/remediation`}>Remediation</Link>
-                  </Button>
                   {canEdit && (
                     <Button size="sm" variant="ghost" onClick={() => unlink(w)} disabled={pending} aria-label="Unlink">
                       <Unlink className="size-3.5" />

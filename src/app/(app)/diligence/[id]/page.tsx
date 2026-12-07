@@ -52,7 +52,7 @@ import { getOrgMembers, requireContext } from "@/lib/auth-helpers";
 import { can, isExternalRole } from "@/lib/rbac";
 import { SiteWalksCard, type LinkedWalk, type WalkOption } from "@/components/diligence/site-walks-card";
 import { loadSiteAssessment } from "@/lib/discovery/assessment-store";
-import { syncedFindingCounts } from "@/lib/discovery/diligence-sync";
+import { walkFedAnswerCount } from "@/lib/discovery/diligence-sync";
 import { Button } from "@/components/ui/button";
 import { ArtifactsCard } from "@/components/diligence/artifacts-card";
 import { TrackHealthCard } from "@/components/diligence/track-health-card";
@@ -322,23 +322,19 @@ export default async function DiligenceEngagementPage({
   const linkedWalkRows = walkRows.filter((r) => r.project.engagementId === engagement.id);
   let linkedWalks: LinkedWalk[] = [];
   let walkOptions: WalkOption[] = [];
+  let walkFedAnswers = 0;
   if (internal && tab === "summary") {
-    const synced = await syncedFindingCounts(engagement.id);
+    walkFedAnswers = await walkFedAnswerCount(engagement.id);
     linkedWalks = await Promise.all(
       linkedWalkRows.map(async (r) => {
-        const { assessment: a, data, tasks } = await loadSiteAssessment(r.project);
-        const s = synced.get(r.project.id);
+        const { assessment: a, data } = await loadSiteAssessment(r.project);
         return {
           id: r.project.id,
           name: walkLabel(r),
           status: r.project.status,
           grade: a.assessed ? a.grade : null,
           score: a.assessed ? a.score : null,
-          risks: data.recordRows.filter((x) => x.tableKey === "risks").length,
-          tasksOpen: tasks.filter((t) => t.status === "open" || t.status === "in_progress").length,
-          tasksTotal: tasks.length,
-          synced: s?.total ?? 0,
-          syncedOpen: s?.open ?? 0,
+          pct: data.progress.pct,
         };
       }),
     );
@@ -651,7 +647,7 @@ export default async function DiligenceEngagementPage({
           />
 
           {internal && (
-            <SiteWalksCard engagementId={engagement.id} walks={linkedWalks} options={walkOptions} canEdit={canEdit} />
+            <SiteWalksCard engagementId={engagement.id} walks={linkedWalks} options={walkOptions} fedAnswers={walkFedAnswers} canEdit={canEdit} />
           )}
 
           <FindingsCard

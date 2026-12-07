@@ -14,7 +14,7 @@
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { del } from "@vercel/blob";
-import { syncWalkFindings } from "@/lib/discovery/diligence-sync";
+import { feedEngagementFromWalks } from "@/lib/discovery/diligence-sync";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -182,11 +182,14 @@ export const updateDiscoveryProject = authedAction
         updatedAt: new Date(),
       })
       .where(eq(discoveryProjects.id, p.id));
-    // Newly linked (or re-linked) to a Business Diligence engagement: push the walk's findings there.
+    // Linked to a Business Diligence engagement: the walk feeds its questions.
     const newEngagement = parsedInput.engagementId !== undefined ? parsedInput.engagementId : p.engagementId;
-    if (newEngagement && newEngagement !== p.engagementId) {
-      await syncWalkFindings({ ...p, engagementId: newEngagement }).catch((e) => console.error("walk sync failed", e));
-      revalidatePath(`/diligence/${newEngagement}`);
+    if (newEngagement !== p.engagementId) {
+      for (const e of [newEngagement, p.engagementId]) {
+        if (!e) continue;
+        await feedEngagementFromWalks(e, ctx.organization.id).catch((err) => console.error("walk feed failed", err));
+        revalidatePath(`/diligence/${e}`);
+      }
     }
     revalidatePath(`/discovery/${p.id}`);
     revalidatePath("/discovery");
@@ -212,6 +215,11 @@ export const setDiscoveryStatus = authedAction
         updatedAt: new Date(),
       })
       .where(eq(discoveryProjects.id, p.id));
+    // Walk moved to review / complete: refresh the engagement it feeds.
+    if (p.engagementId && (parsedInput.to === "review" || parsedInput.to === "complete")) {
+      await feedEngagementFromWalks(p.engagementId, ctx.organization.id).catch((err) => console.error("walk feed failed", err));
+      revalidatePath(`/diligence/${p.engagementId}`);
+    }
     revalidatePath(`/discovery/${p.id}`);
     revalidatePath("/discovery");
     return { ok: true };

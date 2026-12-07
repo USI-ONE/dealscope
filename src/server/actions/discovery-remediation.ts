@@ -11,7 +11,6 @@ import { z } from "zod";
 import { db } from "@/db";
 import { discoveryTasks } from "@/db/schema";
 import { loadSiteAssessment } from "@/lib/discovery/assessment-store";
-import { syncWalkFindings } from "@/lib/discovery/diligence-sync";
 import { getProject } from "@/lib/discovery/load";
 import { plannedTasks, syncTasks, TASK_PRIORITIES, TASK_STATUSES } from "@/lib/discovery/remediation";
 import { authedAction, authorize, PublicError } from "@/server/safe-action";
@@ -72,11 +71,6 @@ export const updateTask = authedAction
       .where(and(eq(discoveryTasks.id, parsedInput.taskId), eq(discoveryTasks.projectId, p.id)))
       .returning({ id: discoveryTasks.id });
     if (!t) throw new PublicError("Task not found");
-    // Linked to Business Diligence: a finished task marks its finding mitigated there.
-    if (parsedInput.status && p.engagementId) {
-      await syncWalkFindings(p).catch((e) => console.error("walk sync failed", e));
-      revalidatePath(`/diligence/${p.engagementId}`);
-    }
     refresh(p.id);
     return { ok: true };
   });

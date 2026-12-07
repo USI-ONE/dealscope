@@ -324,6 +324,8 @@ export const diligenceEngagementResponses = pgTable(
     /** "We got a clear answer" flag — drives % satisfactory progress. */
     satisfactory: boolean("satisfactory").notNull().default(false),
     notes: text("notes"),
+    /** 'site_walk' when filled from a linked site walk; null once a person edits it. */
+    source: text("source"),
     answeredByMembershipId: uuid("answered_by_membership_id").references(
       () => memberships.id,
       { onDelete: "set null" },

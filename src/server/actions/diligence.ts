@@ -325,6 +325,7 @@ export const setEngagementResponse = guestAction
         value: parsedInput.value ?? null,
         satisfactory: parsedInput.satisfactory,
         notes: parsedInput.notes?.trim() || null,
+        source: null,
         answeredByMembershipId: ctx.membership.id,
         answeredAt: new Date(),
       })
@@ -337,6 +338,7 @@ export const setEngagementResponse = guestAction
           value: parsedInput.value ?? null,
           satisfactory: parsedInput.satisfactory,
           notes: parsedInput.notes?.trim() || null,
+          source: null,
           answeredByMembershipId: ctx.membership.id,
           answeredAt: new Date(),
           updatedAt: new Date(),
