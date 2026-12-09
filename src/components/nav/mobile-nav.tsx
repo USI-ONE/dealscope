@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Building2, ClipboardCheck, FileSearch, Menu, UserCircle2, Users, X } from "lucide-react";
+import { Building2, ClipboardCheck, FileSearch, Menu, UserCircle2, Users, Workflow, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "/discovery", label: "Site Walks", icon: ClipboardCheck },
+  { href: "/data-discovery", label: "Data Discovery", icon: Workflow },
   { href: "/diligence", label: "Business Diligence", icon: FileSearch, external: true },
   { href: "/settings/members", label: "Members", icon: Users },
   { href: "/settings/account", label: "My account", icon: UserCircle2 },

@@ -14,7 +14,10 @@ export function ProjectForm({
   members,
   initial,
   defaultClientId,
+  kind = "walk",
 }: {
+  /** "data" = Data Workflow / Intelligence Discovery session. */
+  kind?: "walk" | "data";
   /** Pre-selects the company on a new walk. */
   defaultClientId?: string;
   clients: Option[];
@@ -62,7 +65,7 @@ export function ProjectForm({
         toast.success("Saved");
         router.push(`/discovery/${initial.id}`);
       } else {
-        const r = await createDiscoveryProject(payload);
+        const r = await createDiscoveryProject({ ...payload, templateKey: kind === "data" ? "data_discovery_v1" : "pre_install_v1" });
         if (r?.serverError || r?.validationErrors || !r?.data) return void toast.error(r?.serverError ?? "Check the form");
         router.push(`/discovery/${r.data.project.id}/s/cover`);
       }
@@ -70,16 +73,18 @@ export function ProjectForm({
   };
 
   const label = "mb-1.5 block text-sm font-medium";
+  const data = kind === "data";
+  const noun = data ? "Session" : "Walk";
   const select = `${INPUT_CLS} appearance-none`;
 
   return (
     <form onSubmit={submit} className="space-y-5">
       <div>
-        <label className={label} htmlFor="name">Walk name</label>
-        <input id="name" required minLength={2} value={form.name} onChange={set("name")} placeholder="e.g. Riverside Main — pre-install" className={INPUT_CLS} />
+        <label className={label} htmlFor="name">{noun} name</label>
+        <input id="name" required minLength={2} value={form.name} onChange={set("name")} placeholder={data ? "e.g. Data platform discovery" : "e.g. Riverside Main — pre-install"} className={INPUT_CLS} />
       </div>
       <div>
-        <label className={label} htmlFor="addr">Site address</label>
+        <label className={label} htmlFor="addr">{data ? "Where the session is held" : "Site address"}</label>
         <input id="addr" value={form.siteAddress} onChange={set("siteAddress")} placeholder="Street, city" autoComplete="street-address" className={INPUT_CLS} />
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
@@ -102,11 +107,11 @@ export function ProjectForm({
           </select>
         </div>
         <div>
-          <label className={label} htmlFor="date">Walk date</label>
+          <label className={label} htmlFor="date">{noun} date</label>
           <input id="date" type="date" value={form.scheduledDate} onChange={set("scheduledDate")} className={INPUT_CLS} />
         </div>
         <div>
-          <label className={label} htmlFor="lead">Lead walker</label>
+          <label className={label} htmlFor="lead">{data ? "Facilitator" : "Lead walker"}</label>
           <select id="lead" value={form.leadMembershipId} onChange={set("leadMembershipId")} className={select}>
             <option value="">{initial ? "— None —" : "Me"}</option>
             {members.map((m) => (
@@ -126,7 +131,7 @@ export function ProjectForm({
         disabled={pending}
         className="h-12 w-full rounded-xl bg-primary text-[15px] font-semibold text-primary-foreground disabled:opacity-60"
       >
-        {pending ? "Saving…" : initial ? "Save details" : "Start walk"}
+        {pending ? "Saving…" : initial ? "Save details" : data ? "Start session" : "Start walk"}
       </button>
     </form>
   );

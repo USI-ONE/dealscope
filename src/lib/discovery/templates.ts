@@ -1,5 +1,6 @@
 import type { DiscoveryAnswerValue } from "@/db/schema/discovery";
 import { CONDITION, PRIORITY, PRE_INSTALL_TEMPLATE, RISK } from "./pre-install-template";
+import { DATA_DISCOVERY_KEY, DATA_DISCOVERY_TEMPLATE } from "./data-discovery-template";
 import type {
   ExtraKey,
   FieldDef,
@@ -11,7 +12,11 @@ import type {
 
 export const TEMPLATES: Record<string, TemplateDef> = {
   [PRE_INSTALL_TEMPLATE.key]: PRE_INSTALL_TEMPLATE,
+  [DATA_DISCOVERY_TEMPLATE.key]: DATA_DISCOVERY_TEMPLATE,
 };
+
+/** Data Workflow / Intelligence Discovery sessions (vs. pre-install site walks). */
+export const isDataDiscovery = (templateKey: string) => templateKey === DATA_DISCOVERY_KEY;
 
 export function getTemplate(key: string): TemplateDef {
   return TEMPLATES[key] ?? PRE_INSTALL_TEMPLATE;

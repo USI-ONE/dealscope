@@ -21,6 +21,7 @@ export async function GET(req: Request) {
       and(
         eq(discoveryProjects.organizationId, ctx.organization.id),
         isNull(discoveryProjects.archivedAt),
+        eq(discoveryProjects.templateKey, "pre_install_v1"),
         requested.length ? inArray(discoveryProjects.id, requested) : undefined,
       ),
     );

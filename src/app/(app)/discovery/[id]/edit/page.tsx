@@ -25,6 +25,7 @@ export default async function EditDiscoveryPage({ params }: { params: Promise<{ 
       </Link>
       <h1 className="text-2xl font-semibold tracking-tight">Walk details</h1>
       <ProjectForm
+        kind={project.templateKey === "data_discovery_v1" ? "data" : "walk"}
         {...options}
         initial={{
           id: project.id,

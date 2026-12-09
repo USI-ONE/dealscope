@@ -118,7 +118,7 @@ export async function loadPortfolio(organizationId: string, projectIds: string[]
 
 export async function saveReport(opts: {
   organizationId: string;
-  kind: "site" | "portfolio";
+  kind: "site" | "portfolio" | "data";
   key: string;
   sourceHash: string;
   content: object;

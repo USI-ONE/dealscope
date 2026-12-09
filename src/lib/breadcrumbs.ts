@@ -37,14 +37,16 @@ export async function buildBreadcrumbs(
       return crumbs;
     }
 
+    if (path.startsWith("/data-discovery")) return [{ label: "Data Discovery", href: "/data-discovery" }];
     if (path.startsWith("/discovery")) {
       const crumbs: BreadcrumbSegment[] = [{ label: "Site Walks", href: "/discovery" }];
       const m = path.match(/^\/discovery\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
       if (m) {
         const project = await db.query.discoveryProjects.findFirst({
           where: and(eq(discoveryProjects.id, m[1]), eq(discoveryProjects.organizationId, orgId)),
-          columns: { name: true },
+          columns: { name: true, templateKey: true },
         });
+        if (project?.templateKey === "data_discovery_v1") crumbs[0] = { label: "Data Discovery", href: "/data-discovery" };
         if (project) crumbs.push({ label: project.name, href: `/discovery/${m[1]}` });
       }
       return crumbs;

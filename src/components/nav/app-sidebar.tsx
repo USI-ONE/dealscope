@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileSearch, Settings, Users, UserCircle2, Building2, ClipboardCheck } from "lucide-react";
+import { FileSearch, Settings, Users, UserCircle2, Building2, ClipboardCheck, Workflow } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
@@ -24,6 +24,7 @@ const PRIMARY_NAV: NavItem[] = [
 
 export const FIELD_NAV: NavItem[] = [
   { href: "/discovery", label: "Site Walks", icon: ClipboardCheck },
+  { href: "/data-discovery", label: "Data Discovery", icon: Workflow },
 ];
 
 const SETTINGS_NAV: NavItem[] = [

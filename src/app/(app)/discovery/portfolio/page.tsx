@@ -35,7 +35,7 @@ export default async function PortfolioPage({ searchParams }: { searchParams: Pr
   const walks = await db
     .select({ id: discoveryProjects.id, name: discoveryProjects.name, status: discoveryProjects.status })
     .from(discoveryProjects)
-    .where(and(eq(discoveryProjects.organizationId, ctx.organization.id), isNull(discoveryProjects.archivedAt)))
+    .where(and(eq(discoveryProjects.organizationId, ctx.organization.id), isNull(discoveryProjects.archivedAt), eq(discoveryProjects.templateKey, "pre_install_v1")))
     .orderBy(discoveryProjects.name);
   const valid = new Set(walks.map((w) => w.id));
   const requested = (idsParam ?? "").split(",").filter((x) => valid.has(x));

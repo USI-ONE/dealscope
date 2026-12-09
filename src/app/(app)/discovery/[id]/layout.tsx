@@ -60,6 +60,7 @@ export default async function DiscoveryProjectLayout({
     >
       <div className="mx-auto max-w-4xl print:max-w-none">
         <WalkNav
+          kind={project.templateKey === "data_discovery_v1" ? "data" : "walk"}
           projectId={project.id}
           title={title}
           subtitle={subtitle}

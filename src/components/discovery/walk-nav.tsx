@@ -17,7 +17,9 @@ export function WalkNav({
   subtitle,
   status,
   counts,
+  kind = "walk",
 }: {
+  kind?: "walk" | "data";
   projectId: string;
   title: string;
   subtitle: string;
@@ -28,7 +30,15 @@ export function WalkNav({
   const base = `/discovery/${projectId}`;
   if (path.startsWith(`${base}/s/`) || path.startsWith(`${base}/edit`)) return null;
 
-  const tabs: Tab[] = [
+  const data = kind === "data";
+  const tabs: Tab[] = data
+    ? [
+        { href: base, label: "Overview" },
+        { href: `${base}/follow-ups`, label: "Follow-ups", badge: counts.followUps, tone: "amber" },
+        { href: `${base}/requests`, label: "Client requests", badge: counts.requestsAnswered, tone: "violet" },
+        { href: `${base}/findings`, label: "Findings report" },
+      ]
+    : [
     { href: base, label: "Overview" },
     { href: `${base}/photos`, label: "Photos" },
     { href: `${base}/follow-ups`, label: "Follow-ups", badge: counts.followUps, tone: "amber" },
@@ -47,8 +57,8 @@ export function WalkNav({
 
   return (
     <div className="mb-5 space-y-3 print:hidden">
-      <Link href="/discovery" className="inline-flex min-h-8 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ChevronLeft className="size-4" /> All site walks
+      <Link href={data ? "/data-discovery" : "/discovery"} className="inline-flex min-h-8 items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ChevronLeft className="size-4" /> {data ? "All data discovery sessions" : "All site walks"}
       </Link>
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
@@ -58,7 +68,7 @@ export function WalkNav({
         <div className="pb-1">{status}</div>
       </div>
       <nav
-        aria-label="Site walk"
+        aria-label={data ? "Data discovery session" : "Site walk"}
         className="-mx-4 flex gap-1 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden"
       >
         {tabs.map((t) => {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import {
   AlertTriangle,
   Camera,
@@ -17,12 +17,13 @@ import {
   Send,
 } from "lucide-react";
 import { db } from "@/db";
-import { clients, diligenceEngagements, discoveryInfoRequests, discoveryTopologies } from "@/db/schema";
+import { clients, diligenceEngagements, discoveryInfoRequests, discoveryReports, discoveryTopologies } from "@/db/schema";
 import { canCtx, requireRole } from "@/lib/auth-helpers";
 import { getProject, loadProjectData } from "@/lib/discovery/load";
 import { assessSite, gradeBadge } from "@/lib/discovery/assessment";
 import { loadTasks, resolvedFindings } from "@/lib/discovery/remediation";
-import { answerToText, recordTitle, sectionFields, templateIndex } from "@/lib/discovery/templates";
+import { answerToText, isDataDiscovery, recordTitle, sectionFields, templateIndex } from "@/lib/discovery/templates";
+import { DataSessionSteps } from "@/components/discovery/data-session-steps";
 import { ProgressRing } from "@/components/discovery/status-pill";
 import { SectionIcon } from "@/components/discovery/section-icon";
 import { ProjectSearch, type SearchEntry } from "@/components/discovery/project-search";
@@ -38,7 +39,8 @@ export default async function DiscoveryHubPage({ params }: { params: Promise<{ i
   const project = await getProject(id, ctx.organization.id);
   if (!project) notFound();
 
-  const [data, client, engagement, [{ topologyCount }], tasks, requestRows] = await Promise.all([
+  const isData = isDataDiscovery(project.templateKey);
+  const [data, client, engagement, [{ topologyCount }], tasks, requestRows, dataReport] = await Promise.all([
     loadProjectData(project),
     project.clientId
       ? db.query.clients.findFirst({ where: eq(clients.id, project.clientId), columns: { id: true, name: true } })
@@ -55,6 +57,16 @@ export default async function DiscoveryHubPage({ params }: { params: Promise<{ i
       .where(eq(discoveryTopologies.projectId, project.id)),
     loadTasks(project.id),
     db.select({ status: discoveryInfoRequests.status }).from(discoveryInfoRequests).where(eq(discoveryInfoRequests.projectId, project.id)),
+    isData
+      ? db.query.discoveryReports.findFirst({
+          where: and(
+            eq(discoveryReports.organizationId, ctx.organization.id),
+            eq(discoveryReports.kind, "data"),
+            eq(discoveryReports.reportKey, project.id),
+          ),
+          columns: { updatedAt: true },
+        })
+      : null,
   ]);
   const assessment = assessSite(project, data, resolvedFindings(tasks));
   const tasksDone = tasks.filter((t) => t.status === "done" || t.status === "skipped").length;
@@ -109,7 +121,7 @@ export default async function DiscoveryHubPage({ params }: { params: Promise<{ i
     <div className="space-y-5 pb-10">
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        {project.scheduledDate && <span>Walked {project.scheduledDate}</span>}
+        {project.scheduledDate && <span>{isData ? "Session" : "Walked"} {project.scheduledDate}</span>}
         {client && <span>{client.name}</span>}
         {engagement &&
           (canCtx("read", "diligence", ctx) ? (
@@ -129,6 +141,18 @@ export default async function DiscoveryHubPage({ params }: { params: Promise<{ i
         </Link>
       </div>
 
+      {isData ? (
+        <DataSessionSteps
+          projectId={project.id}
+          progress={{ pct: progress.pct, done: progress.done, total: progress.total, followUps: progress.followUps }}
+          nextSection={nextOpen?.key ?? template.sections[0].key}
+          finished={!nextOpen}
+          requests={requests}
+          reportDrafted={dataReport?.updatedAt ?? null}
+          records={recordRows.map((r) => ({ tableKey: r.tableKey, data: r.data as Record<string, string> }))}
+        />
+      ) : (
+      <>
       {/* Workflow: walk -> confirm -> assess -> remediate */}
       <ol className="grid gap-3 sm:grid-cols-2">
         <Step n={1} title="Walk the site" done={!nextOpen}>
@@ -223,9 +247,12 @@ export default async function DiscoveryHubPage({ params }: { params: Promise<{ i
         <ChevronRight className="size-5 shrink-0 text-muted-foreground" />
       </Link>
 
+      </>
+      )}
+
       <ProjectSearch entries={search} />
 
-      {risks.length > 0 && (
+      {!isData && risks.length > 0 && (
         <Link
           href={`/discovery/${project.id}/assessment`}
           className="flex items-center gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm"

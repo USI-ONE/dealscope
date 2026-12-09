@@ -100,7 +100,7 @@ async function validateLinks(
 }
 
 export const createDiscoveryProject = authedAction
-  .schema(projectSchema)
+  .schema(projectSchema.extend({ templateKey: z.enum(["pre_install_v1", "data_discovery_v1"]).optional() }))
   .action(async ({ parsedInput, ctx }) => {
     await authorize("update", "project");
     await assertOwned(memberships, parsedInput.leadMembershipId, ctx.organization.id, "Member");
@@ -113,6 +113,7 @@ export const createDiscoveryProject = authedAction
         name: parsedInput.name,
         clientId: parsedInput.clientId ?? null,
         engagementId: parsedInput.engagementId ?? null,
+        templateKey: parsedInput.templateKey ?? "pre_install_v1",
         siteAddress: parsedInput.siteAddress?.trim() || null,
         scheduledDate: parsedInput.scheduledDate || null,
         leadMembershipId: parsedInput.leadMembershipId ?? ctx.membership.id,
@@ -139,6 +140,7 @@ export const createDiscoveryProject = authedAction
     }
 
     revalidatePath("/discovery");
+    revalidatePath("/data-discovery");
     return { project: created };
   });
 
